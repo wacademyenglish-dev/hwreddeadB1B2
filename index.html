@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WolfStation Assignment: Outlaw's Trials</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Rye&family=Courier+Prime&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        westDark: '#0f0c08',
+                        westPanel: '#1a1410',
+                        bloodRed: '#8a1c1c',
+                        goldDust: '#d4af37',
+                        parchment: '#e8dcc4',
+                        leather: '#3b2516'
+                    },
+                    fontFamily: {
+                        western: ['Rye', 'serif'],
+                        main: ['Playfair Display', 'serif'],
+                        journal: ['Courier Prime', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0f0c08;
+            color: #e8dcc4;
+            font-family: 'Playfair Display', serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            touch-action: manipulation;
+            background-image: radial-gradient(circle at 50% 50%, #1a1410 0%, #050403 100%);
+        }
+
+        /* Dust Particles */
+        #dust-container { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .dust {
+            position: absolute;
+            background: rgba(212, 175, 55, 0.4);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: floatDust linear infinite;
+            filter: blur(1px);
+        }
+        @keyframes floatDust {
+            0% { transform: translateY(110vh) translateX(0) scale(1); opacity: 0; }
+            20% { opacity: 0.8; }
+            80% { opacity: 0.8; }
+            100% { transform: translateY(-10vh) translateX(50px) scale(0.5); opacity: 0; }
+        }
+
+        /* Western Panels */
+        .panel-western {
+            background: linear-gradient(135deg, rgba(26, 20, 16, 0.95) 0%, rgba(10, 8, 5, 0.98) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.9), inset 0 0 30px rgba(0,0,0,0.6);
+            border-radius: 2px;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .panel-western::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('https://www.transparenttextures.com/patterns/stucco.png');
+            opacity: 0.2; pointer-events: none;
+        }
+
+        .option-btn {
+            background: linear-gradient(to bottom, #1f1813, #0a0805);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            color: #ccc;
+            padding: 1.25rem 1.5rem;
+            border-radius: 2px;
+            width: 100%;
+            text-align: left;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+            cursor: pointer;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-family: 'Playfair Display', serif;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-btn:hover {
+            border-color: #d4af37;
+            color: #fff;
+            box-shadow: inset 0 0 15px rgba(212, 175, 55, 0.2);
+            transform: translateX(5px);
+        }
+
+        .option-btn.correct {
+            border-color: #d4af37;
+            background: rgba(212, 175, 55, 0.2);
+            color: #e8dcc4;
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+        }
+
+        .option-btn.wrong {
+            border-color: #8a1c1c;
+            background: rgba(138, 28, 28, 0.2);
+            color: #ff4d4d;
+            box-shadow: 0 0 20px rgba(138, 28, 28, 0.4);
+            animation: shake 0.4s;
+        }
+
+        @keyframes shake { 
+            0%, 100% { transform: translateX(0); } 
+            25% { transform: translateX(-5px); } 
+            75% { transform: translateX(5px); } 
+        }
+
+        .btn-outlaw {
+            background: linear-gradient(to bottom, #1f1813, #0a0805);
+            color: #d4af37;
+            font-family: 'Rye', serif;
+            border: 1px solid #d4af37;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            border-radius: 2px;
+            cursor: pointer;
+            padding: 1.2rem 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        .btn-outlaw:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 15px 30px rgba(212, 175, 55, 0.4);
+            border-color: #e8dcc4;
+            color: #e8dcc4;
+        }
+
+        .trial-card { display: none; }
+        .trial-card.active { display: block; animation: fadeSlideIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(40px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .fade-in { animation: fadeIn 0.8s ease-in forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        #progress-bar { transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    </style>
+</head>
+<body class="p-4 md:p-8 relative">
+
+    <div id="dust-container"></div>
+
+    <div class="max-w-4xl mx-auto relative z-10 pt-4 pb-20">
+        <!-- Header / Progress -->
+        <header class="text-center mb-12">
+            <h3 class="text-goldDust font-western tracking-[0.4em] text-sm md:text-base mb-3 uppercase drop-shadow-[0_0_8px_rgba(212,175,55,0.8)]">WOLFSTATION ASSIGNMENT</h3>
+            <h1 class="text-5xl md:text-6xl font-western font-black text-white mb-8 drop-shadow-[0_5px_10px_rgba(0,0,0,0.8)]">THE BOUNTY BOARD</h1>
+            
+            <div class="w-full bg-black/80 h-2.5 rounded-full overflow-hidden border border-white/10 shadow-[inset_0_0_10px_rgba(0,0,0,0.8)]">
+                <div id="progress-bar" class="bg-goldDust h-full w-[0%] shadow-[0_0_15px_#d4af37]"></div>
+            </div>
+            <div class="flex justify-between items-center mt-4">
+                <p id="trial-counter" class="text-gray-400 font-western tracking-widest uppercase text-sm">Poster 1 of 15</p>
+                <p class="text-gray-400 font-western tracking-widest uppercase text-sm border border-goldDust/30 px-3 py-1 rounded bg-black/60"><i class="fas fa-gavel text-bloodRed mr-2"></i> Conditionals & Lore</p>
+            </div>
+        </header>
+
+        <!-- Quiz Container -->
+        <div id="quiz-container">
+            <!-- Injected via JS -->
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center fade-in pt-10">
+            <div class="panel-western p-12 md:p-24 border-t-4 border-t-goldDust">
+                <i class="fas fa-horse-head text-8xl text-goldDust mb-10 drop-shadow-[0_0_40px_#d4af37]"></i>
+                <h1 class="text-6xl md:text-7xl font-western font-black text-white mb-6 uppercase tracking-widest">BOUNTY COLLECTED</h1>
+                <p class="text-2xl text-gray-300 mb-12 font-main italic">You survived the frontier and proved your worth.</p>
+                <div class="text-3xl font-western text-gray-400 mb-12 tracking-widest uppercase bg-black/80 p-10 rounded border border-goldDust/20 shadow-inner">
+                    Final Bounty: <br><span id="final-score" class="text-[6rem] text-goldDust font-bold mt-6 block drop-shadow-[0_0_20px_#d4af37]">$0</span>
+                </div>
+                <div id="feedback-message" class="text-2xl text-white font-main mb-12 italic leading-relaxed"></div>
+                <button onclick="location.reload()" class="btn-outlaw w-full md:w-auto text-xl"><i class="fas fa-redo mr-3"></i> RIDE AGAIN</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const quizData = [
+            { 
+                q: "A sum of money paid for capturing or killing a criminal is called a ______.", 
+                options: ["Redemption", "Bounty", "Frontier"], 
+                correct: 1,
+                rule: "Vocabulary: A Bounty is the reward offered for an outlaw."
+            },
+            { 
+                q: "Second Conditional: If I ______ a good man, I would leave this gang.", 
+                options: ["were", "am", "had been"], 
+                correct: 0,
+                rule: "2nd Conditional: Uses 'If + Past Simple' (were) for unreal present situations."
+            },
+            { 
+                q: "Third Conditional: If we had gone West, we ______ safe now.", 
+                options: ["would be", "will be", "would have been"], 
+                correct: 2,
+                rule: "3rd Conditional: Uses 'would have + past participle' to talk about unreal results in the past."
+            },
+            { 
+                q: "Second Conditional: If Arthur ______ more money, he would buy a farm in Tahiti.", 
+                options: ["has", "had", "had had"], 
+                correct: 1,
+                rule: "2nd Conditional: 'If + Past Simple'. The past of 'have' is 'had'."
+            },
+            { 
+                q: "Third Conditional: If they hadn't trusted Dutch, they ______ everything.", 
+                options: ["wouldn't lose", "wouldn't have lost", "didn't lose"], 
+                correct: 1,
+                rule: "3rd Conditional: The result clause requires 'would(n't) have + past participle'."
+            },
+            { 
+                q: "Someone who breaks the law and lives on the run is an ______.", 
+                options: ["Outlaw", "Sheriff", "Agent"], 
+                correct: 0,
+                rule: "Vocabulary: An outlaw is a fugitive from the law."
+            },
+            { 
+                q: "In the lore, the Pinkertons represent the new, ______ world coming to the West.", 
+                options: ["wild", "civilized", "magical"], 
+                correct: 1,
+                rule: "Lore: The Pinkertons bring law, order, and civilization, ending the era of outlaws."
+            },
+            { 
+                q: "Third Conditional: If I ______ the Pinkertons were there, I wouldn't have robbed the train.", 
+                options: ["knew", "know", "had known"], 
+                correct: 2,
+                rule: "3rd Conditional: The 'if' clause requires the Past Perfect (had + past participle)."
+            },
+            { 
+                q: "Second Conditional: What ______ you do if you were the leader of the gang?", 
+                options: ["will", "would", "did"], 
+                correct: 1,
+                rule: "2nd Conditional: Questions use 'Would + subject + base verb'."
+            },
+            { 
+                q: "The act of saving or being saved from sin or evil is called ______.", 
+                options: ["Redemption", "Loyalty", "Bounty"], 
+                correct: 0,
+                rule: "Vocabulary: Redemption is the core theme of Arthur Morgan's journey."
+            },
+            { 
+                q: "Third Conditional: If we ______ the telegraph, they wouldn't have found us.", 
+                options: ["didn't use", "hadn't used", "wouldn't use"], 
+                correct: 1,
+                rule: "3rd Conditional: The condition in the past requires Past Perfect (hadn't used)."
+            },
+            { 
+                q: "Second Conditional: If I surrendered to the law, they ______ kill me anyway.", 
+                options: ["would", "will", "would have"], 
+                correct: 0,
+                rule: "2nd Conditional: 'If + Past Simple', followed by 'would + base verb'."
+            },
+            { 
+                q: "When Dutch says they need 'one more big ______', he means one last robbery.", 
+                options: ["score", "mistake", "redemption"], 
+                correct: 0,
+                rule: "Vocabulary: In outlaw slang, a 'score' is a successful robbery or heist."
+            },
+            { 
+                q: "Third Conditional: The gang ______ survived if they had stopped robbing banks.", 
+                options: ["will have", "would have", "would"], 
+                correct: 1,
+                rule: "3rd Conditional: The result of an unreal past condition uses 'would have + participle'."
+            },
+            { 
+                q: "Second Conditional: If I ______ you, I would hurry.", 
+                options: ["was", "were", "am"], 
+                correct: 1,
+                rule: "2nd Conditional: In formal English, 'were' is used for all subjects in the 'if' clause (If I were, If he were)."
+            }
+        ];
+
+        let currentTrial = 0;
+        let score = 0;
+        let isAnimating = false;
+
+        function renderTrial() {
+            const container = document.getElementById('quiz-container');
+            const data = quizData[currentTrial];
+            
+            // Progress Update
+            const progress = ((currentTrial) / quizData.length) * 100;
+            document.getElementById('progress-bar').style.width = progress + '%';
+            document.getElementById('trial-counter').innerText = `Poster ${currentTrial + 1} of ${quizData.length}`;
+
+            const optionsHtml = data.options.map((opt, i) => `
+                <button class="option-btn" onclick="checkAnswer(${i}, this)">
+                    <span class="text-goldDust font-western text-xl border-r border-goldDust/30 pr-5 mr-3">${String.fromCharCode(65 + i)}</span>
+                    <span class="flex-1 text-gray-200">${opt}</span>
+                    <i class="fas fa-check hidden status-icon-correct text-3xl drop-shadow-[0_0_10px_#d4af37]"></i>
+                    <i class="fas fa-times hidden status-icon-wrong text-3xl drop-shadow-[0_0_10px_#8a1c1c]"></i>
+                </button>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="trial-card active">
+                    <div class="panel-western p-8 md:p-14 border-t-4 border-t-goldDust">
+                        <div class="mb-10 border-b border-gray-700/50 pb-8 text-center">
+                            <i class="fas fa-scroll text-5xl text-gray-500 mb-6 drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]"></i>
+                            <h2 class="text-2xl md:text-4xl text-white font-main leading-relaxed italic">"${data.q}"</h2>
+                        </div>
+                        <div class="options-list space-y-4">
+                            ${optionsHtml}
+                        </div>
+                        <div class="feedback-box hidden mt-10 bg-black/90 p-6 border-l-4 border-l-goldDust rounded shadow-inner">
+                            <p class="text-sm font-western uppercase tracking-widest text-goldDust mb-2"><i class="fas fa-feather-alt mr-2"></i> Arthur's Journal:</p>
+                            <p class="text-xl text-gray-300 font-main rule-text leading-relaxed font-light"></p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            isAnimating = false;
+        }
+
+        function checkAnswer(index, btnElement) {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const data = quizData[currentTrial];
+            const allBtns = document.querySelectorAll('.option-btn');
+            const feedbackBox = document.querySelector('.feedback-box');
+            const ruleText = document.querySelector('.rule-text');
+            
+            // Disable all buttons
+            allBtns.forEach(b => {
+                b.style.pointerEvents = 'none';
+                b.classList.add('opacity-50');
+            });
+
+            btnElement.classList.remove('opacity-50');
+
+            if (index === data.correct) {
+                btnElement.classList.add('correct', 'opacity-100');
+                btnElement.querySelector('.status-icon-correct').classList.remove('hidden');
+                score++;
+                
+                feedbackBox.classList.remove('hidden');
+                feedbackBox.style.borderLeftColor = '#d4af37';
+                ruleText.innerHTML = `<span class="text-goldDust font-bold font-western tracking-widest">SPOT ON!</span><br>${data.rule}`;
+                
+                setTimeout(advanceTrial, 2500);
+            } else {
+                btnElement.classList.add('wrong', 'opacity-100');
+                btnElement.querySelector('.status-icon-wrong').classList.remove('hidden');
+                
+                // Highlight correct answer
+                allBtns[data.correct].classList.remove('opacity-50');
+                allBtns[data.correct].classList.add('correct');
+                
+                feedbackBox.classList.remove('hidden');
+                feedbackBox.style.borderLeftColor = '#8a1c1c';
+                ruleText.innerHTML = `<span class="text-bloodRed font-bold font-western tracking-widest">DEAD WRONG!</span><br>${data.rule}`;
+
+                setTimeout(advanceTrial, 4000); 
+            }
+        }
+
+        function advanceTrial() {
+            currentTrial++;
+            if (currentTrial < quizData.length) {
+                renderTrial();
+            } else {
+                showFinalResult();
+            }
+        }
+
+        function showFinalResult() {
+            document.getElementById('quiz-container').innerHTML = '';
+            document.getElementById('progress-bar').style.width = '100%';
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            const bountyEarned = score * 50; // $50 per correct answer
+            const scoreEl = document.getElementById('final-score');
+            
+            // Animate counter
+            let currentDisplay = 0;
+            const interval = setInterval(() => {
+                currentDisplay += 25;
+                if(currentDisplay >= bountyEarned) {
+                    currentDisplay = bountyEarned;
+                    clearInterval(interval);
+                }
+                scoreEl.innerText = `$${currentDisplay}`;
+            }, 30);
+            
+            const feedbackMsg = document.getElementById('feedback-message');
+            if (score === 15) {
+                feedbackMsg.innerHTML = `"You're a legend of the West. Your grammar is as sharp as your shooting."`;
+            } else if (score >= 10) {
+                feedbackMsg.innerHTML = `"You survived the shootout, partner. But you might want to review your journal before the next ride."`;
+            } else {
+                scoreEl.classList.replace('text-goldDust', 'text-bloodRed');
+                scoreEl.classList.replace('drop-shadow-[0_0_20px_#d4af37]', 'drop-shadow-[0_0_20px_#8a1c1c]');
+                feedbackMsg.innerHTML = `"The Pinkertons caught you. Your conditional mistakes cost you everything. Rest up and try again."`;
+            }
+        }
+
+        // Dust Particle Effect
+        function createDust() {
+            const container = document.getElementById('dust-container');
+            if (!container) return;
+            for(let i = 0; i < 60; i++) {
+                const p = document.createElement('div');
+                p.className = 'dust';
+                const size = Math.random() * 3 + 1;
+                p.style.width = size + 'px';
+                p.style.height = size + 'px';
+                p.style.left = Math.random() * 100 + 'vw';
+                p.style.animationDuration = (Math.random() * 12 + 6) + 's';
+                p.style.animationDelay = (Math.random() * 5) + 's';
+                container.appendChild(p);
+            }
+        }
+
+        window.onload = () => {
+            renderTrial();
+            createDust();
+        };
+    </script>
+</body>
+</html>
